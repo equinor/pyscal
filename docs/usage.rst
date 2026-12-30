@@ -221,6 +221,42 @@ functions, while in the factory context you must state `Lo`, `Lw`, `Lg` or `Log`
 For visual inspection, there is a function ``.plotkrwkrow()`` which will
 make a simple plot of the relative permeability curves using matplotlib.
 
+Water fractional flow from Corey curves
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Equal relative permeabilities do not necessarily mean equal flow rates.
+Consider horizontal oil-water flow with a common pressure gradient,
+neglecting capillary pressure gradients. Divide each relative permeability
+by the corresponding viscosity to obtain its mobility. The water fraction
+of the total volumetric flow at reservoir conditions is then
+:math:`f_w = (k_{rw}/\mu_w)/(k_{rw}/\mu_w + k_{ro}/\mu_o)`.
+
+.. code-block:: python
+
+    from pyscal import WaterOil
+
+    wo = WaterOil(swl=0.2, swcr=0.2, sorw=0.2, h=0.1)
+    wo.add_corey_water(nw=2, krwend=1)
+    wo.add_corey_oil(now=2, kroend=1)
+
+    # Use the same viscosity units for both fluids (here, cP).
+    mu_w, mu_o = 0.5, 2.0
+    table = wo.table[["SW", "KRW", "KROW"]].copy()
+    water = table["KRW"] / mu_w
+    oil = table["KROW"] / mu_o
+    total = water + oil
+    table["fw"] = water / total.where(total > 0)
+    print(table.round(3))
+
+At a water saturation of 0.5, both relative permeabilities are 0.25.
+Water is four times as mobile as oil, so its fractional flow is 0.8.
+Converting both viscosities to Pa s leaves this fraction unchanged.
+If neither phase is mobile, the fraction is undefined and the example
+leaves it as NaN.
+
+This uses the in-memory curves before rounding for SWOF export.
+The added column belongs only to the copy and is not part of SWOF.
+
 Gas-oil curve
 ^^^^^^^^^^^^^
 
